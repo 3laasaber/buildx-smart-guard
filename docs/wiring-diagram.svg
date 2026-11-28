@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 760" font-family="system-ui, Segoe UI, Roboto, sans-serif" font-size="14">
+  <rect width="1100" height="760" fill="#081321"/>
+  <text x="30" y="40" fill="#EEF2F7" font-size="22" font-weight="600">BuildX Smart Guard — wiring (ESP32-C3 Super Mini)</text>
+  <text x="30" y="64" fill="#8B9AB0">All grounds common. MQ-2 powered from 5 V; its AO reaches GPIO 0 only through the 10 kΩ / 10 kΩ divider (max ≈ 2.5 V).</text>
+
+  <!-- ESP32 -->
+  <rect x="430" y="110" width="300" height="560" rx="14" fill="#142334" stroke="#35D6A6" stroke-width="2"/>
+  <text x="580" y="140" fill="#EEF2F7" text-anchor="middle" font-weight="600">ESP32-C3 Super Mini</text>
+  <g fill="#EEF2F7" font-size="13">
+    <text x="446" y="190">GPIO 0 (ADC)</text>
+    <text x="446" y="250">GPIO 1 (ADC)</text>
+    <text x="446" y="310">GPIO 3</text>
+    <text x="446" y="370">GPIO 4</text>
+    <text x="446" y="430">GPIO 8 (strap)</text>
+    <text x="446" y="470">GPIO 20</text>
+    <text x="446" y="510">GPIO 21</text>
+    <text x="714" y="190" text-anchor="end">GPIO 5 · DC</text>
+    <text x="714" y="230" text-anchor="end">GPIO 6 · SCK</text>
+    <text x="714" y="270" text-anchor="end">GPIO 7 · SDA</text>
+    <text x="714" y="310" text-anchor="end">GPIO 10 · CS</text>
+    <text x="714" y="350" text-anchor="end">TFT RST: 3V3</text>
+    <text x="714" y="590" text-anchor="end">5V</text>
+    <text x="714" y="620" text-anchor="end">3V3</text>
+    <text x="714" y="650" text-anchor="end">GND</text>
+  </g>
+
+  <!-- MQ-2 + divider -->
+  <rect x="40" y="150" width="220" height="80" rx="10" fill="#1C2F44" stroke="#FFB547"/>
+  <text x="150" y="180" fill="#EEF2F7" text-anchor="middle" font-weight="600">MQ-2 module</text>
+  <text x="150" y="202" fill="#8B9AB0" text-anchor="middle" font-size="12">VCC 5V · GND · AO</text>
+  <path d="M260 190 H300" stroke="#FFB547" stroke-width="2"/>
+  <rect x="300" y="180" width="40" height="20" fill="none" stroke="#FFB547"/><text x="320" y="174" fill="#FFB547" text-anchor="middle" font-size="11">10 kΩ</text>
+  <path d="M340 190 H430" stroke="#FFB547" stroke-width="2"/>
+  <circle cx="380" cy="190" r="4" fill="#FFB547"/>
+  <path d="M380 190 V215" stroke="#FFB547" stroke-width="2"/>
+  <rect x="370" y="215" width="20" height="36" fill="none" stroke="#FFB547"/><text x="398" y="238" fill="#FFB547" font-size="11">10 kΩ</text>
+  <path d="M380 251 V270 M368 270 H392" stroke="#8B9AB0" stroke-width="2"/><text x="380" y="286" fill="#8B9AB0" text-anchor="middle" font-size="11">GND</text>
+
+  <!-- Water -->
+  <rect x="40" y="250" width="220" height="60" rx="10" fill="#1C2F44" stroke="#35D6A6"/>
+  <text x="150" y="276" fill="#EEF2F7" text-anchor="middle" font-weight="600">Water sensor</text>
+  <text x="150" y="296" fill="#8B9AB0" text-anchor="middle" font-size="12">VCC 3V3 · GND · AO (≤3.3 V)</text>
+  <path d="M260 280 H300 V246 H430" stroke="#35D6A6" stroke-width="2" fill="none"/>
+
+  <!-- DHT11 -->
+  <rect x="40" y="330" width="220" height="60" rx="10" fill="#1C2F44" stroke="#6EA8FE"/>
+  <text x="150" y="356" fill="#EEF2F7" text-anchor="middle" font-weight="600">DHT11</text>
+  <text x="150" y="376" fill="#8B9AB0" text-anchor="middle" font-size="12">3V3 · DATA (10 kΩ pull-up) · GND</text>
+  <path d="M260 360 H340 V306 H430" stroke="#6EA8FE" stroke-width="2" fill="none"/>
+
+  <!-- Buzzer driver -->
+  <rect x="40" y="410" width="220" height="80" rx="10" fill="#1C2F44" stroke="#EF4444"/>
+  <text x="150" y="436" fill="#EEF2F7" text-anchor="middle" font-weight="600">Active buzzer + NPN driver</text>
+  <text x="150" y="456" fill="#8B9AB0" text-anchor="middle" font-size="12">GPIO4 → 1 kΩ → NPN base</text>
+  <text x="150" y="474" fill="#8B9AB0" text-anchor="middle" font-size="12">5V → buzzer → collector</text>
+  <path d="M260 450 H360 V366 H430" stroke="#EF4444" stroke-width="2" fill="none"/>
+
+  <!-- LEDs -->
+  <rect x="40" y="510" width="220" height="130" rx="10" fill="#1C2F44" stroke="#8B9AB0"/>
+  <text x="150" y="536" fill="#EEF2F7" text-anchor="middle" font-weight="600">LEDs (each with 220–330 Ω)</text>
+  <text x="56" y="562" fill="#EF4444" font-size="12">Red: 3V3 → R → LED → GPIO8</text>
+  <text x="56" y="588" fill="#35D6A6" font-size="12">Green: GPIO20 → R → LED → GND</text>
+  <text x="56" y="614" fill="#FFB547" font-size="12">Yellow: GPIO21 → R → LED → GND</text>
+  <path d="M260 560 H380 V426 H430" stroke="#EF4444" stroke-width="2" fill="none"/>
+  <path d="M260 586 H395 V466 H430" stroke="#35D6A6" stroke-width="2" fill="none"/>
+  <path d="M260 612 H410 V506 H430" stroke="#FFB547" stroke-width="2" fill="none"/>
+
+  <!-- TFT -->
+  <rect x="820" y="160" width="240" height="200" rx="10" fill="#1C2F44" stroke="#9B8CFF"/>
+  <text x="940" y="190" fill="#EEF2F7" text-anchor="middle" font-weight="600">ST7735 1.8" TFT 160×128</text>
+  <g fill="#8B9AB0" font-size="12"><text x="836" y="220">DC ← GPIO 5</text><text x="836" y="244">SCK ← GPIO 6</text><text x="836" y="268">SDA ← GPIO 7</text><text x="836" y="292">CS ← GPIO 10</text><text x="836" y="316">RST → 3V3 (tied, −1 in code)</text><text x="836" y="340">VCC/LED 3V3 · GND</text></g>
+  <path d="M730 186 H820 M730 226 H820 M730 266 H820 M730 306 H820" stroke="#9B8CFF" stroke-width="2"/>
+
+  <!-- power -->
+  <rect x="820" y="560" width="240" height="100" rx="10" fill="#1C2F44" stroke="#8B9AB0"/>
+  <text x="940" y="590" fill="#EEF2F7" text-anchor="middle" font-weight="600">Power</text>
+  <text x="940" y="614" fill="#8B9AB0" text-anchor="middle" font-size="12">USB-C 5 V → power switch → 5V pin</text>
+  <text x="940" y="636" fill="#8B9AB0" text-anchor="middle" font-size="12">MQ-2 heater draws ~150 mA</text>
+  <path d="M730 586 H820" stroke="#8B9AB0" stroke-width="2"/>
+
+  <text x="30" y="720" fill="#8B9AB0" font-size="12">Assignments preserved from the verified prototype. GPIO 8 must not be pulled LOW at boot (keep the LED wired to 3V3 as shown). Never call Serial.begin(): UART0 uses GPIO 20/21.</text>
+  <text x="30" y="740" fill="#8B9AB0" font-size="12">Educational prototype — not a certified safety device.</text>
+</svg>
