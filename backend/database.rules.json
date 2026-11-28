@@ -1,0 +1,238 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "deviceRegistry": {
+      ".read": false,
+      ".write": false
+    },
+
+    "claims": {
+      "$deviceId": {
+        ".read": false,
+        ".write": "auth != null && auth.uid === 'dev_' + $deviceId && root.child('deviceRegistry/' + $deviceId).exists()",
+        "$code": {
+          ".validate": "newData.val() === true && $code.length >= 16 && $code.length <= 32"
+        }
+      }
+    },
+
+    "claimAttempts": {
+      "$deviceId": {
+        "$uid": {
+          ".read": false,
+          ".write": "auth != null && auth.uid === $uid && auth.token.email_verified === true && !root.child('devices/' + $deviceId + '/meta/owner').exists()",
+          ".validate": "newData.isString() && newData.val().length >= 16 && newData.val().length <= 32"
+        }
+      }
+    },
+
+    "devices": {
+      ".indexOn": ["status/online"],
+      "$deviceId": {
+        ".read": "auth != null && (root.child('devices/' + $deviceId + '/members/' + auth.uid).exists())",
+        ".write": "auth != null && !newData.exists() && root.child('devices/' + $deviceId + '/meta/owner').val() === auth.uid",
+
+        "meta": {
+          ".read": "auth != null && auth.uid === 'dev_' + $deviceId",
+          ".write": "auth != null && ((!data.exists() && newData.child('owner').val() === auth.uid && auth.token.email_verified === true && root.child('deviceRegistry/' + $deviceId).exists() && root.child('claims/' + $deviceId + '/' + newData.parent().parent().parent().child('claimAttempts/' + $deviceId + '/' + auth.uid).val()).exists()) || (data.child('owner').val() === auth.uid && newData.exists() && (newData.child('owner').val() === auth.uid || root.child('devices/' + $deviceId + '/members/' + newData.child('owner').val()).exists())))",
+          ".validate": "newData.hasChildren(['owner', 'name', 'registeredAt'])",
+          "owner": { ".validate": "newData.isString()" },
+          "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
+          "location": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "registeredAt": { ".validate": "(!data.exists() && newData.val() === now) || newData.val() === data.val()" },
+          "$other": { ".validate": false }
+        },
+
+        "members": {
+          "$uid": {
+            ".write": "auth != null && ((root.child('devices/' + $deviceId + '/meta/owner').val() === auth.uid) || ($uid === auth.uid && !data.exists() && newData.val() === 'owner' && newData.parent().parent().child('meta/owner').val() === auth.uid) || ($uid === auth.uid && !data.exists() && newData.val() === 'viewer' && root.child('shareInvites/' + $deviceId + '/' + newData.parent().parent().child('inviteUse/' + auth.uid).val() + '/expiresAt').val() > now) || ($uid === auth.uid && !newData.exists() && data.val() === 'viewer'))",
+            ".validate": "newData.val() === 'owner' || newData.val() === 'viewer'"
+          }
+        },
+
+        "inviteUse": {
+          ".read": "auth != null && root.child('devices/' + $deviceId + '/meta/owner').val() === auth.uid",
+          "$uid": {
+            ".write": "auth != null && $uid === auth.uid && !data.exists()",
+            ".validate": "newData.isString() && newData.val().length >= 10 && newData.val().length <= 32"
+          }
+        },
+
+        "status": {
+          ".write": "auth != null && auth.uid === 'dev_' + $deviceId",
+          "online": { ".validate": "newData.isBoolean()" },
+          "lastHeartbeat": { ".validate": "newData.val() === now" },
+          "rssi": { ".validate": "newData.isNumber() && newData.val() >= -127 && newData.val() <= 0" },
+          "fw": { ".validate": "newData.isString() && newData.val().length <= 16" },
+          "uptime": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "intervalS": { ".validate": "newData.isNumber() && newData.val() >= 5 && newData.val() <= 60" },
+          "offlineSince": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        },
+
+        "telemetry": {
+          "latest": {
+            ".write": "auth != null && auth.uid === 'dev_' + $deviceId",
+            ".validate": "newData.hasChildren(['v', 'deviceId', 'seq', 'severity', 'state', 'flags', 'smoke', 'water', 'climate', 'serverTs']) && newData.child('deviceId').val() === $deviceId && newData.child('severity').isNumber() && newData.child('severity').val() >= 0 && newData.child('severity').val() <= 3 && newData.child('serverTs').val() === now"
+          },
+          "$other": { ".validate": false }
+        },
+
+        "config": {
+          "actual": {
+            ".write": "auth != null && auth.uid === 'dev_' + $deviceId",
+            ".validate": "newData.hasChildren(['revision', 'smokeWarn', 'smokeDanger', 'smokeCritical', 'updatedAt']) && newData.child('revision').isNumber() && newData.child('updatedAt').val() === now"
+          },
+          "$other": { ".validate": false }
+        },
+
+        "$other": { ".validate": false }
+      }
+    },
+
+    "telemetryHistory": {
+      "$deviceId": {
+        ".read": "auth != null && root.child('devices/' + $deviceId + '/members/' + auth.uid).exists()",
+        ".write": "auth != null && !newData.exists() && root.child('devices/' + $deviceId + '/meta/owner').val() === auth.uid",
+        "$bucket": {
+          ".write": "auth != null && auth.uid === 'dev_' + $deviceId",
+          ".validate": "$bucket.matches(/^d([0-9]|[12][0-9])$/)",
+          ".indexOn": ["t"],
+          "$sample": {
+            ".validate": "newData.hasChildren(['t', 'sev', 's', 'w']) && newData.child('t').val() === now && newData.child('sev').isNumber() && newData.child('s').isNumber() && newData.child('w').isNumber()"
+          }
+        }
+      }
+    },
+
+    "alerts": {
+      "$deviceId": {
+        ".read": "auth != null && root.child('devices/' + $deviceId + '/members/' + auth.uid).exists()",
+        ".indexOn": ["ts"],
+        "$alertId": {
+          ".write": "auth != null && ((auth.uid === 'dev_' + $deviceId && !data.exists() && newData.exists()) || (!newData.exists() && root.child('devices/' + $deviceId + '/meta/owner').val() === auth.uid))",
+          ".validate": "newData.hasChildren(['type', 'severity', 'ts']) && newData.child('ts').val() === now && newData.child('severity').isNumber() && newData.child('severity').val() >= 0 && newData.child('severity').val() <= 3 && newData.child('type').isString() && newData.child('type').val().matches(/^(smoke_warning|smoke_danger|smoke_critical|water_leak|high_humidity|high_temperature|sensor_error|recovered)$/)"
+        }
+      }
+    },
+
+    "commands": {
+      "$deviceId": {
+        ".read": "auth != null && (auth.uid === 'dev_' + $deviceId || root.child('devices/' + $deviceId + '/meta/owner').val() === auth.uid)",
+        "$cmdId": {
+          ".write": "auth != null && ((!data.exists() && newData.exists() && root.child('devices/' + $deviceId + '/meta/owner').val() === auth.uid && newData.parent().parent().parent().child('rateLimits/' + auth.uid + '/lastCommand').val() === now) || (!newData.exists() && (auth.uid === 'dev_' + $deviceId || root.child('devices/' + $deviceId + '/meta/owner').val() === auth.uid)))",
+          ".validate": "$cmdId.length >= 8 && $cmdId.length <= 23 && newData.hasChildren(['id', 'deviceId', 'type', 'createdAt', 'expiresAt', 'by']) && newData.child('id').val() === $cmdId && newData.child('deviceId').val() === $deviceId && newData.child('by').val() === auth.uid && newData.child('createdAt').val() <= now + 5000 && newData.child('createdAt').val() >= now - 60000 && newData.child('expiresAt').val() > newData.child('createdAt').val() && newData.child('expiresAt').val() <= newData.child('createdAt').val() + 600000 && newData.child('type').val().matches(/^(config_set|config_defaults|mute|unmute|led_test|buzzer_test)$/) && (newData.child('type').val() !== 'config_set' || newData.child('payload').hasChildren())",
+          "payload": {
+            "$field": {
+              ".validate": "newData.isNumber() && $field.matches(/^(smokeWarn|smokeDanger|smokeCritical|smokeRecover|recoveryMs|waterWarn|waterDanger|waterCritical|waterHyst|humidityAlarm|humidityHyst|tempWarn|tempHyst|warnBeepPeriodMs|muteSeconds|smokeSampleMs|waterSampleMs|dhtSampleMs|cloudIntervalS|historyIntervalS|commandPollS)$/)"
+            }
+          },
+          "baseRevision": { ".validate": "newData.isNumber()" },
+          "id": { ".validate": true }, "deviceId": { ".validate": true }, "type": { ".validate": true },
+          "createdAt": { ".validate": "newData.isNumber()" }, "expiresAt": { ".validate": "newData.isNumber()" },
+          "by": { ".validate": true },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+
+    "acks": {
+      "$deviceId": {
+        ".read": "auth != null && root.child('devices/' + $deviceId + '/members/' + auth.uid).exists()",
+        "$cmdId": {
+          ".write": "auth != null && auth.uid === 'dev_' + $deviceId",
+          ".validate": "newData.hasChildren(['status', 'ts']) && newData.child('status').val().matches(/^(applied|rejected|pending)$/) && newData.child('ts').val() === now"
+        }
+      }
+    },
+
+    "rateLimits": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "lastCommand": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.val() === now && (!data.exists() || data.val() <= now - 2000)"
+        }
+      }
+    },
+
+    "shareInvites": {
+      "$deviceId": {
+        ".read": false,
+        "$code": {
+          ".write": "auth != null && root.child('devices/' + $deviceId + '/meta/owner').val() === auth.uid",
+          ".validate": "$code.length >= 10 && $code.length <= 32 && newData.hasChildren(['role', 'createdBy', 'expiresAt']) && newData.child('role').val() === 'viewer' && newData.child('createdBy').val() === auth.uid && newData.child('expiresAt').val() > now && newData.child('expiresAt').val() <= now + 86400000"
+        }
+      }
+    },
+
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "displayName": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "email": { ".validate": "newData.isString() && newData.val() === auth.token.email" },
+        "createdAt": { ".validate": "newData.isNumber()" },
+        "language": { ".validate": "newData.val() === 'en' || newData.val() === 'ar'" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "userDevices": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$deviceId": {
+          ".write": "auth != null && ((auth.uid === $uid && (!newData.exists() || newData.val() === newData.parent().parent().parent().child('devices/' + $deviceId + '/members/' + $uid).val())) || (!newData.exists() && root.child('devices/' + $deviceId + '/meta/owner').val() === auth.uid))",
+          ".validate": "newData.val() === 'owner' || newData.val() === 'viewer'"
+        }
+      }
+    },
+
+    "fcmTokens": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$tokenId": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['token', 'platform', 'updatedAt']) && newData.child('token').isString() && newData.child('token').val().length <= 4096 && newData.child('platform').val().matches(/^(android|web)$/) && newData.child('updatedAt').val() === now"
+        }
+      }
+    },
+
+    "notificationPrefs": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "$pref": { ".validate": "newData.isBoolean() && $pref.matches(/^(enabled|warnings|danger|critical|connectivity|recovery|sensorErrors)$/)" }
+      }
+    },
+
+    "notifications": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".indexOn": ["ts"],
+        "$id": {
+          ".write": "auth != null && auth.uid === $uid && !newData.exists()",
+          "read": {
+            ".write": "auth != null && auth.uid === $uid && data.parent().exists()",
+            ".validate": "newData.isBoolean()"
+          }
+        }
+      }
+    },
+
+    "notifyState": { ".read": false, ".write": false },
+
+    "audit": {
+      "$deviceId": {
+        ".read": "auth != null && root.child('devices/' + $deviceId + '/meta/owner').val() === auth.uid",
+        ".indexOn": ["at"],
+        "$entry": {
+          ".write": "auth != null && !data.exists() && root.child('devices/' + $deviceId + '/members/' + auth.uid).exists()",
+          ".validate": "newData.hasChildren(['by', 'action', 'at']) && newData.child('by').val() === auth.uid && newData.child('at').val() === now && newData.child('action').isString() && newData.child('action').val().length <= 40"
+        }
+      }
+    }
+  }
+}

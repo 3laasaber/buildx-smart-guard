@@ -1,0 +1,24 @@
+# Secrets — never commit
+.firebaserc
+*service-account*.json
+serviceAccount*.json
+google-services.json
+GoogleService-Info.plist
+web/.env.local
+web/.env.*.local
+android/keystore.properties
+*.jks
+*.keystore
+.env
+# Build output
+node_modules/
+dist/
+lib/
+build/
+.gradle/
+local.properties
+.idea/
+*.iml
+.DS_Store
+.pio/
+firmware/tests/test_logic

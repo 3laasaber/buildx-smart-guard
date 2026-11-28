@@ -1,0 +1,16 @@
+{
+  "name": "buildx-smart-guard-rules-tests",
+  "private": true,
+  "description": "Firebase Realtime Database security rules tests (run inside the Firebase Emulator Suite).",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test --test-concurrency=1 lib/*.test.js",
+    "test:emulator": "firebase emulators:exec --only database --project demo-buildx-sg \"npm test\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^3.0.4",
+    "firebase": "^10.14.1",
+    "@types/node": "^20.17.0",
+    "typescript": "^5.6.3"
+  }
+}
