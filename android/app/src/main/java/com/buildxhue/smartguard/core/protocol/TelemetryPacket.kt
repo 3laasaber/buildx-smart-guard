@@ -21,6 +21,8 @@ value class StatusFlags(val raw: Int) {
     val waterAlarm: Boolean get() = bit(4)
     val humidityAlarm: Boolean get() = bit(5)
     val buzzerMuted: Boolean get() = bit(6)
+    /** Bit 7: v1 = Wi-Fi AP ready, v2 = temperature alarm. Use [TelemetryPacket.temperatureAlarm]. */
+    val bit7: Boolean get() = bit(7)
     val wifiApReady: Boolean get() = bit(7)
 
     companion object {
@@ -42,6 +44,8 @@ value class StatusFlags(val raw: Int) {
             humidityAlarm: Boolean = false,
             buzzerMuted: Boolean = false,
             wifiApReady: Boolean = false,
+            /** Raw bit 7 (v2: temperature alarm). */
+            temperatureAlarm: Boolean = false,
         ): StatusFlags {
             var v = 0
             if (mq2WarmingUp) v = v or MQ2_WARMUP
@@ -51,7 +55,7 @@ value class StatusFlags(val raw: Int) {
             if (waterAlarm) v = v or WATER_ALARM
             if (humidityAlarm) v = v or HUMIDITY_ALARM
             if (buzzerMuted) v = v or BUZZER_MUTED
-            if (wifiApReady) v = v or WIFI_AP_READY
+            if (wifiApReady || temperatureAlarm) v = v or WIFI_AP_READY
             return StatusFlags(v)
         }
     }
@@ -71,7 +75,7 @@ enum class FieldIssue {
 }
 
 /** Where a telemetry sample came from. DEMO data must never be presented as device data. */
-enum class DataSource { BLE, WIFI, DEMO }
+enum class DataSource { BLE, WIFI, CLOUD, DEMO }
 
 /**
  * A decoded, validated telemetry sample.
@@ -102,6 +106,8 @@ data class TelemetryPacket(
     val rawHex: String? = null,
 ) {
     val isWarmingUp: Boolean get() = flags.mq2WarmingUp
+    /** Temperature warning (protocol v2 only). */
+    val temperatureAlarm: Boolean get() = version >= 2 && flags.bit7
     val hasSensorError: Boolean
         get() = !flags.dhtValid || issues.any { it != FieldIssue.WARMUP_OUT_OF_RANGE }
 }

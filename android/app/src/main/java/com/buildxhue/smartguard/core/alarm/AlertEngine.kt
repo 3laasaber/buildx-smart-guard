@@ -9,6 +9,7 @@ enum class AlertType {
     SMOKE_ALARM,
     WATER_ALARM,
     HUMIDITY_ALARM,
+    TEMPERATURE_ALARM,
     SENSOR_FAILURE,
     SEVERITY_ESCALATION,
     ALARM_CLEARED,
@@ -90,6 +91,7 @@ class AlertEngine(
         edge(AlertType.SMOKE_ALARM, p.flags.smokeAlarm, alarmSev)
         edge(AlertType.WATER_ALARM, p.flags.waterAlarm, alarmSev)
         edge(AlertType.HUMIDITY_ALARM, p.flags.humidityAlarm, alarmSev)
+        edge(AlertType.TEMPERATURE_ALARM, p.temperatureAlarm, alarmSev)
 
         // Sensor failure: debounce a few packets so a single glitch does not create an event.
         consecutiveSensorInvalid = if (p.hasSensorError) consecutiveSensorInvalid + 1 else 0

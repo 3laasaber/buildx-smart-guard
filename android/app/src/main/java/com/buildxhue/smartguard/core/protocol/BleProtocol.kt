@@ -17,8 +17,24 @@ object BleProtocol {
     /** Standard Client Characteristic Configuration Descriptor. */
     const val CCCD_UUID = "00002902-0000-1000-8000-00805f9b34fb"
 
+    /** Device information (READ, open) — JSON. */
+    const val DEVICE_INFO_CHAR_UUID = "b7a10004-6e3a-4df2-a891-2d7701b00001"
+    /** Configuration read (READ, encrypted + MITM authenticated) — JSON. */
+    const val CONFIG_READ_CHAR_UUID = "b7a10005-6e3a-4df2-a891-2d7701b00001"
+    /** Configuration write / JSON commands (WRITE, authenticated) — framed. */
+    const val CONFIG_WRITE_CHAR_UUID = "b7a10006-6e3a-4df2-a891-2d7701b00001"
+    /** Command acknowledgments (NOTIFY, authenticated) — framed JSON. */
+    const val ACK_CHAR_UUID = "b7a10007-6e3a-4df2-a891-2d7701b00001"
+    /** Wi-Fi provisioning (WRITE + NOTIFY, authenticated) — framed JSON. */
+    const val WIFI_PROV_CHAR_UUID = "b7a10008-6e3a-4df2-a891-2d7701b00001"
+    /** Connection status (READ + NOTIFY, open) — 8 bytes. */
+    const val CONN_STATUS_CHAR_UUID = "b7a10009-6e3a-4df2-a891-2d7701b00001"
+
     const val PACKET_LENGTH = 20
-    const val SUPPORTED_VERSION = 1
+    /** Newest protocol version produced by firmware 2.x. */
+    const val SUPPORTED_VERSION = 2
+    /** All versions this app can decode. v1: bit 7 = Wi-Fi AP ready; v2: bit 7 = temperature alarm. */
+    val SUPPORTED_VERSIONS = setOf(1, 2)
 
     /** Command byte: unmute buzzer. */
     const val CMD_UNMUTE: Byte = 0x00
@@ -39,7 +55,7 @@ object BleProtocol {
     /** ESP32-C3 ADC is 12-bit. */
     const val ADC_MAX = 4095
 
-    /** Plausibility window for a DHT temperature reading, in °C. */
+    /** Plausibility window for a temperature reading, in °C (generic; firmware applies DHT11 limits). */
     const val TEMP_MIN_C = -40.0
     const val TEMP_MAX_C = 85.0
 
@@ -54,7 +70,8 @@ object BleProtocol {
         const val WATER_WARNING_PCT = 30
         const val WATER_DANGER_PCT = 70
         const val WATER_CRITICAL_PCT = 90
-        const val HUMIDITY_DANGER_PCT = 75
+        const val HUMIDITY_ALARM_PCT = 75
+        const val TEMPERATURE_WARNING_C = 40
     }
 }
 

@@ -9,7 +9,7 @@ import com.buildxhue.smartguard.core.protocol.TelemetryParser
 
 /** Helpers to build firmware-format packets for tests. */
 object TestPackets {
-    val OK_FLAGS = StatusFlags.of(dhtValid = true, wifiApReady = true)
+    val OK_FLAGS = StatusFlags.of(dhtValid = true)
 
     fun bytes(
         flags: StatusFlags = OK_FLAGS,

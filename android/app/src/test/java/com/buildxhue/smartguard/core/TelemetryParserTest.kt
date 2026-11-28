@@ -136,7 +136,7 @@ class TelemetryParserTest {
     }
 
     @Test fun rejectsUnsupportedVersion() {
-        val b = TestPackets.bytes(); b[0] = 2
+        val b = TestPackets.bytes(); b[0] = 3
         assertEquals(ParseError.UNSUPPORTED_VERSION, fail(b).error)
         b[0] = 0
         assertEquals(ParseError.UNSUPPORTED_VERSION, fail(b).error)
@@ -145,6 +145,14 @@ class TelemetryParserTest {
     @Test fun rejectsInvalidSeverity() {
         assertEquals(ParseError.INVALID_SEVERITY, fail(TestPackets.bytes(severity = 4)).error)
         assertEquals(ParseError.INVALID_SEVERITY, fail(TestPackets.bytes(severity = 255)).error)
+    }
+
+    @Test fun bit7MeansTemperatureAlarmOnlyInV2() {
+        val v2 = ok(TestPackets.bytes(flags = StatusFlags(StatusFlags.DHT_VALID or 0x80)))
+        assertEquals(2, v2.version); assertTrue(v2.temperatureAlarm)
+        val b = TestPackets.bytes(flags = StatusFlags(StatusFlags.DHT_VALID or 0x80)); b[0] = 1
+        val v1 = ok(b)
+        assertFalse(v1.temperatureAlarm); assertTrue(v1.flags.wifiApReady)
     }
 
     @Test fun hexIsLocaleIndependent() {

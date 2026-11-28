@@ -54,7 +54,7 @@ object TelemetryParser {
             )
         }
         val version = LittleEndian.u8(bytes, 0)
-        if (version != BleProtocol.SUPPORTED_VERSION) {
+        if (version !in BleProtocol.SUPPORTED_VERSIONS) {
             return ParseResult.Failure(ParseError.UNSUPPORTED_VERSION, "Protocol version $version is not supported")
         }
         val flags = StatusFlags(LittleEndian.u8(bytes, 1))

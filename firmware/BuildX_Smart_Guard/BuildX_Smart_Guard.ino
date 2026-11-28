@@ -356,7 +356,8 @@ void loop() {
     JsonDocument d; d["op"] = "claim_info"; d["deviceId"] = g_deviceId; d["fw"] = SG_FW_VERSION;
     d["cloudProvisioned"] = (bool)g_id.cloudProvisioned; d["claimRegistered"] = (bool)g_id.claimPushed;
     d["claimCode"] = g_id.claimCode;   // only ever sent over an encrypted, MITM-authenticated link
-    char b[220]; serializeJson(d, b, sizeof b);
+    d["apPass"] = g_id.apPass;         // lets the app join the local AP (offline mode) without typing it
+    char b[300]; serializeJson(d, b, sizeof b);
     g_ble.sendProv(g_bleEvents.claimInfoConn, b);
   }
 

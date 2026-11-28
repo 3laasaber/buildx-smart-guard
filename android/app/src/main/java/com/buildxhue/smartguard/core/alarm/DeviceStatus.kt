@@ -27,7 +27,7 @@ enum class LinkPhase { IDLE, CONNECTING, CONNECTED, RECONNECTING }
 
 /** Individual active conditions shown as chips below the main state. */
 enum class Condition {
-    SMOKE_WARNING, SMOKE_ALARM, WATER_ALARM, HUMIDITY_ALARM, MQ2_WARMUP, CLIMATE_SENSOR_INVALID,
+    SMOKE_WARNING, SMOKE_ALARM, WATER_ALARM, HUMIDITY_ALARM, TEMPERATURE_ALARM, MQ2_WARMUP, CLIMATE_SENSOR_INVALID,
     SENSOR_FIELD_INVALID, BUZZER_MUTED,
 }
 
@@ -60,6 +60,7 @@ object DeviceStatusEvaluator {
         if (p.flags.smokeAlarm) add(Condition.SMOKE_ALARM)
         if (p.flags.waterAlarm) add(Condition.WATER_ALARM)
         if (p.flags.humidityAlarm) add(Condition.HUMIDITY_ALARM)
+        if (p.temperatureAlarm) add(Condition.TEMPERATURE_ALARM)
         if (p.flags.mq2WarmingUp) add(Condition.MQ2_WARMUP)
         if (!p.flags.dhtValid) add(Condition.CLIMATE_SENSOR_INVALID)
         if (p.issues.any { it in FIELD_ISSUES }) {

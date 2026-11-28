@@ -28,7 +28,7 @@ import kotlinx.serialization.json.JsonPrimitive
 object WifiJsonParser {
 
     object Keys {
-        val version = listOf("version", "protocol", "protocolversion", "proto")
+        val version = listOf("v", "version", "protocol", "protocolversion", "proto")
         val flags = listOf("flags", "status", "statusflags")
         val severity = listOf("severity", "sev", "level", "alarmlevel", "state", "alarm")
         val waterPct = listOf("waterpct", "waterpercent", "waterpercentage", "water", "waterlevel")
@@ -47,11 +47,12 @@ object WifiJsonParser {
         val humidityAlarm = listOf("humidityalarm", "humalarm")
         val muted = listOf("muted", "buzzermuted", "mute")
         val apReady = listOf("apready", "wifiready", "wifiapready")
+        val tempAlarm = listOf("tempalarm", "temperaturealarm", "climatetemplevel")
     }
 
     private val json = Json { isLenient = true; ignoreUnknownKeys = true }
 
-    fun parse(body: String?): ParseResult {
+    fun parse(body: String?, source: DataSource = DataSource.WIFI): ParseResult {
         if (body.isNullOrBlank()) return ParseResult.Failure(ParseError.EMPTY, "Empty response")
         val root = try {
             json.parseToJsonElement(body)
@@ -59,7 +60,11 @@ object WifiJsonParser {
             return ParseResult.Failure(ParseError.MALFORMED_JSON, e.message ?: "Malformed JSON")
         }
         if (root !is JsonObject) return ParseResult.Failure(ParseError.MALFORMED_JSON, "Top-level JSON is not an object")
+        return parseObject(root, source)
+    }
 
+    /** Parses an already-decoded object (e.g. converted from a Firebase snapshot with [JsonMapper]). */
+    fun parseObject(root: JsonObject, source: DataSource = DataSource.CLOUD): ParseResult {
         val map = HashMap<String, JsonPrimitive>()
         flatten(root, "", map)
         fun prim(keys: List<String>): JsonPrimitive? = keys.firstNotNullOfOrNull { map[it] }
@@ -75,7 +80,7 @@ object WifiJsonParser {
         }
 
         val version = num(Keys.version)?.toInt() ?: BleProtocol.SUPPORTED_VERSION
-        if (version != BleProtocol.SUPPORTED_VERSION) {
+        if (version !in BleProtocol.SUPPORTED_VERSIONS) {
             return ParseResult.Failure(ParseError.UNSUPPORTED_VERSION, "Protocol version $version is not supported")
         }
 
@@ -93,7 +98,8 @@ object WifiJsonParser {
             waterAlarm = bool(Keys.waterAlarm) ?: false,
             humidityAlarm = bool(Keys.humidityAlarm) ?: false,
             buzzerMuted = bool(Keys.muted) ?: false,
-            wifiApReady = bool(Keys.apReady) ?: true,
+            wifiApReady = version == 1 && (bool(Keys.apReady) ?: true),
+            temperatureAlarm = version >= 2 && ((bool(Keys.tempAlarm) ?: false) || (num(listOf("templevel", "climatetemplevel")) ?: 0.0) >= 1),
         )
 
         val issues = mutableSetOf<FieldIssue>()
@@ -141,7 +147,7 @@ object WifiJsonParser {
                 sequence = num(Keys.sequence)?.toInt()?.and(0xFFFF),
                 warmupRemainingSeconds = warmup,
                 issues = issues,
-                source = DataSource.WIFI,
+                source = source,
                 rawHex = null,
             ),
         )
