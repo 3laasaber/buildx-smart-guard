@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-navy: #081321;
+  --color-charcoal: #142334;
+  --color-charcoal-2: #1c2f44;
+  --color-line: #22364d;
+  --color-emerald: #35d6a6;
+  --color-amber: #ffb547;
+  --color-danger: #ef4444;
+  --color-critical: #dc2626;
+  --color-offwhite: #eef2f7;
+  --color-bluegray: #8b9ab0;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", "Noto Sans", sans-serif;
+}
+
+html, body, #root { height: 100%; }
+body { @apply bg-slate-100 text-slate-900 dark:bg-navy dark:text-offwhite antialiased; }
+.num { font-variant-numeric: tabular-nums; }
+@keyframes pulse-crit { 50% { opacity: .6; } }
+.pulse-crit { animation: pulse-crit 1.3s ease-in-out infinite; }
+:focus-visible { outline: 2px solid var(--color-emerald); outline-offset: 2px; }
