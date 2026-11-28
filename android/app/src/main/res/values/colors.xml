@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sg_navy">#081321</color>
+    <color name="sg_charcoal">#142334</color>
+    <color name="sg_emerald">#35D6A6</color>
+    <color name="sg_amber">#FFB547</color>
+    <color name="sg_red">#EF4444</color>
+    <color name="sg_critical">#DC2626</color>
+    <color name="ic_launcher_background">#081321</color>
+</resources>

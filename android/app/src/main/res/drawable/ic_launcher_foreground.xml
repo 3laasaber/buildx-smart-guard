@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Project-specific shield + X mark. NOT the official BuildX HUE or Horus University logo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- shield outline (inside the 66dp safe zone) -->
+    <path android:fillColor="#35D6A6"
+        android:pathData="M54,25 L77,33 L77,52 C77,66 67,77 54,83 C41,77 31,66 31,52 L31,33 Z" />
+    <path android:fillColor="#081321"
+        android:pathData="M54,30.5 L72,36.8 L72,52 C72,63.2 64.2,72.4 54,77.5 C43.8,72.4 36,63.2 36,52 L36,36.8 Z" />
+    <!-- X -->
+    <path android:fillColor="#EEF2F7"
+        android:pathData="M44.2,42.6 L48.4,38.4 L54,44 L59.6,38.4 L63.8,42.6 L58.2,48.2 L63.8,53.8 L59.6,58 L54,52.4 L48.4,58 L44.2,53.8 L49.8,48.2 Z" />
+    <!-- status dot -->
+    <path android:fillColor="#35D6A6" android:pathData="M54,66 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+</vector>

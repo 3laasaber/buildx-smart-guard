@@ -110,6 +110,7 @@
     "alerts": {
       "$deviceId": {
         ".read": "auth != null && root.child('devices/' + $deviceId + '/members/' + auth.uid).exists()",
+        ".write": "auth != null && !newData.exists() && root.child('devices/' + $deviceId + '/meta/owner').val() === auth.uid",
         ".indexOn": ["ts"],
         "$alertId": {
           ".write": "auth != null && ((auth.uid === 'dev_' + $deviceId && !data.exists() && newData.exists()) || (!newData.exists() && root.child('devices/' + $deviceId + '/meta/owner').val() === auth.uid))",
