@@ -13,7 +13,8 @@ android/keystore.properties
 # Build output
 node_modules/
 dist/
-lib/
+backend/functions/lib/
+backend/tests/lib/
 build/
 .gradle/
 local.properties
