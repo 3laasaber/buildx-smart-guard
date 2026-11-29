@@ -1,0 +1,123 @@
+name: Build & test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host unit tests (portable alarm logic)
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Ifirmware/BuildX_Smart_Guard firmware/tests/test_logic.cpp -o test_logic
+          ./test_logic | tail -3
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install ESP32 core + libraries
+        run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+          arduino-cli lib install "Adafruit GFX Library" "Adafruit ST7735 and ST7789 Library" "DHT sensor library for ESPx"
+          arduino-cli lib install "NimBLE-Arduino@2.3.0" || arduino-cli lib install "NimBLE-Arduino"
+          arduino-cli lib install "ArduinoJson@7.2.1" || arduino-cli lib install "ArduinoJson"
+          arduino-cli core list; arduino-cli lib list
+      - name: Compile firmware
+        run: |
+          set -o pipefail
+          mkdir -p out
+          arduino-cli compile --fqbn "esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=huge_app" \
+            --warnings default --output-dir out firmware/BuildX_Smart_Guard 2>&1 | tee firmware-build.log
+      - name: Report compile errors
+        if: failure()
+        run: |
+          grep -E "error:|Error" firmware-build.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: firmware
+          path: |
+            out/*.bin
+            firmware-build.log
+          if-no-files-found: ignore
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests + debug APK
+        working-directory: android
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon testDebugUnitTest assembleDebug 2>&1 | tee ../android-build.log
+      - name: Report compile errors
+        if: failure()
+        run: |
+          grep -E "^e: |error:|FAILURE|What went wrong" -A2 android-build.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android-build.log
+          if-no-files-found: ignore
+
+  web-and-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - name: Web — tests + production build
+        working-directory: web
+        run: npm ci && npm test && npm run build
+      - name: Cloud Functions — tests
+        working-directory: backend/functions
+        run: npm ci && npm test
+
+  # Collects logs on a ci-logs branch so they can be read through the GitHub API, and publishes downloads.
+  publish:
+    if: always()
+    needs: [firmware, android, web-and-backend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist }
+      - name: Push logs to ci-logs branch
+        run: |
+          mkdir logs && cp dist/firmware/firmware-build.log dist/android/android-build.log logs/ 2>/dev/null || true
+          cd logs && git init -q -b ci-logs && git config user.name ci && git config user.email ci@localhost
+          echo "run ${{ github.run_id }} sha ${{ github.sha }} firmware=${{ needs.firmware.result }} android=${{ needs.android.result }} web=${{ needs.web-and-backend.result }}" > STATUS.txt
+          git add -A && git commit -qm "logs for ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-logs
+      - name: Publish "latest" pre-release (APK + firmware)
+        if: needs.firmware.result == 'success' || needs.android.result == 'success'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest build
+          prerelease: true
+          make_latest: false
+          body: |
+            Automatic build of ${{ github.sha }}.
+            - `app-debug.apk` — Android app (debug build). Install on the phone (allow "install unknown apps").
+            - `BuildX_Smart_Guard.ino.merged.bin` — full ESP32-C3 image, flash at 0x0 (e.g. https://espressif.github.io/esptool-js/).
+            Educational prototype — not a certified safety device.
+          files: |
+            dist/android/**/*.apk
+            dist/firmware/**/*.bin
