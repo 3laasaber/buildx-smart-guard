@@ -16,10 +16,16 @@ if [ -z "$CLI" ]; then echo "ERROR: arduino-cli not found (install Arduino IDE 2
 echo "== using $CLI ($("$CLI" version))"
 
 URL="https://espressif.github.io/arduino-esp32/package_esp32_index.json"
-"$CLI" config init --overwrite >/dev/null 2>&1 || true
+"$CLI" config init >/dev/null 2>&1 || true   # keeps an existing config
+"$CLI" config set network.connection_timeout 600s >/dev/null 2>&1 || true
 "$CLI" config add board_manager.additional_urls "$URL" 2>/dev/null || "$CLI" config set board_manager.additional_urls "$URL"
 echo "== updating index"; "$CLI" core update-index || exit 1
-echo "== installing esp32 core"; "$CLI" core install esp32:esp32 || exit 1
+echo "== installing esp32 core"
+if ! "$CLI" core install esp32:esp32; then
+  echo "== core download failed — fetching toolchains with resumable wget"
+  bash "$ROOT/scripts/fetch-esp32-toolchain.sh" || exit 1
+  "$CLI" core install esp32:esp32 || exit 1
+fi
 "$CLI" core list | grep esp32
 
 echo "== installing libraries"
