@@ -1,7 +1,7 @@
 // BuildX Smart Guard — hardware and build configuration.
 #pragma once
 
-#define SG_FW_VERSION "2.0.0"
+#define SG_FW_VERSION "2.0.1"
 #define SG_MODEL "SG-C3-1"
 #define SG_HW "ESP32-C3 Super Mini"
 
