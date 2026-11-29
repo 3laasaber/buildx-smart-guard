@@ -10,7 +10,7 @@ small API mismatches on the first build (most likely spots: NimBLE-Arduino 2.x c
 DHTesp on core 3.x). See `../docs/TEST_REPORT.md`.
 
 ## Toolchain
-* Arduino IDE 2.3.x with **esp32 by Espressif Systems 3.1.x or later** (Boards Manager), or PlatformIO with the
+* Arduino IDE 2.3.x with **esp32 by Espressif Systems 3.x (3.1 or later; not 4.x)** (Boards Manager), or PlatformIO with the
   `pioarduino` platform (`platformio.ini` included).
 * Board: **ESP32C3 Dev Module** · USB CDC On Boot: **Enabled** · Flash: 4 MB ·
   Partition Scheme: **Huge APP (3MB No OTA/1MB SPIFFS)**.

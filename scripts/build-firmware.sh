@@ -20,11 +20,14 @@ URL="https://espressif.github.io/arduino-esp32/package_esp32_index.json"
 "$CLI" config set network.connection_timeout 600s >/dev/null 2>&1 || true
 "$CLI" config add board_manager.additional_urls "$URL" 2>/dev/null || "$CLI" config set board_manager.additional_urls "$URL"
 echo "== updating index"; "$CLI" core update-index || exit 1
-echo "== installing esp32 core"
-if ! "$CLI" core install esp32:esp32; then
+# Firmware targets Arduino-ESP32 core 3.x (core 4.x enables BLE5 extended advertising in NimBLE).
+CORE_VER="$("$CLI" core search esp32:esp32 --all 2>/dev/null | grep -oE '\b3\.[0-9]+\.[0-9]+\b' | sort -V | tail -1)"
+CORE="esp32:esp32${CORE_VER:+@$CORE_VER}"
+echo "== installing $CORE"
+if ! "$CLI" core install "$CORE"; then
   echo "== core download failed — fetching toolchains with resumable wget"
   bash "$ROOT/scripts/fetch-esp32-toolchain.sh" || exit 1
-  "$CLI" core install esp32:esp32 || exit 1
+  "$CLI" core install "$CORE" || exit 1
 fi
 "$CLI" core list | grep esp32
 

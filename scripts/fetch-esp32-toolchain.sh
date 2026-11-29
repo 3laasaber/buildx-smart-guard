@@ -17,7 +17,7 @@ def ver(v):
     for part in v.replace("-", ".").split("."):
         out.append(int(part) if part.isdigit() else -1)
     return out
-plat = max((p for p in pkg["platforms"] if p["architecture"] == "esp32"), key=lambda p: ver(p["version"]))
+plat = max((p for p in pkg["platforms"] if p["architecture"] == "esp32" and p["version"].startswith("3.")), key=lambda p: ver(p["version"]))
 need = {(t["name"], t["version"]) for t in plat["toolsDependencies"]}
 for t in pkg["tools"]:
     if (t["name"], t["version"]) in need and t["name"] in ("esp-rv32", "esp-x32", "riscv32-esp-elf-gdb"):

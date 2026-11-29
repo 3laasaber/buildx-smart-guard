@@ -18,7 +18,7 @@ firebase deploy --only database
 ```
 ./scripts/make-root-ca.sh             # writes firmware/BuildX_Smart_Guard/root_ca.h (needed for cloud)
 ```
-**Arduino IDE**: Boards Manager → *esp32 by Espressif Systems* 3.1.x+ · Board **ESP32C3 Dev Module** · USB CDC On Boot
+**Arduino IDE**: Boards Manager → *esp32 by Espressif Systems* 3.x (3.1+, not 4.x) · Board **ESP32C3 Dev Module** · USB CDC On Boot
 **Enabled** · Partition **Huge APP (3MB No OTA)** · install libraries listed in `firmware/README.md` · open
 `firmware/BuildX_Smart_Guard/BuildX_Smart_Guard.ino` · Upload · Serial Monitor 115200.
 
