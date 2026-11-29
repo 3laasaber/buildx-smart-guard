@@ -43,7 +43,10 @@ extern SgBle g_ble;
 class SgBle {
  public:
   void begin() {
+    LOGF("BLE", "initializing NimBLE");
     NimBLEDevice::init(SG_BLE_NAME);
+    if (!NimBLEDevice::isInitialized()) { LOGF("BLE", "init failed; local monitoring remains active"); return; }
+    LOGF("BLE", "NimBLE initialized");
     NimBLEDevice::setPower(6);  // dBm
     NimBLEDevice::setMTU(247);
     // LE Secure Connections + MITM + bonding; we can only display -> passkey entry on the phone.
@@ -51,10 +54,13 @@ class SgBle {
     NimBLEDevice::setSecurityIOCap(BLE_HS_IO_DISPLAY_ONLY);
 
     server_ = NimBLEDevice::createServer();
+    if (!server_) { LOGF("BLE", "createServer failed"); return; }
+    LOGF("BLE", "server created");
     server_->setCallbacks(&serverCb_);
     server_->advertiseOnDisconnect(true);
 
     NimBLEService* svc = server_->createService(UUID_SERVICE);
+    if (!svc) { LOGF("BLE", "createService failed"); return; }
     telemetry_ = svc->createCharacteristic(UUID_TELEMETRY, NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY);
     command_ = svc->createCharacteristic(UUID_COMMAND, NIMBLE_PROPERTY::WRITE);
     devInfo_ = svc->createCharacteristic(UUID_DEVINFO, NIMBLE_PROPERTY::READ);
@@ -68,6 +74,10 @@ class SgBle {
         NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_ENC | NIMBLE_PROPERTY::WRITE_AUTHEN | NIMBLE_PROPERTY::NOTIFY);
     connStatus_ = svc->createCharacteristic(UUID_CONN_STATUS, NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY);
 
+    if (!telemetry_ || !command_ || !devInfo_ || !configRead_ || !configWrite_ || !ack_ || !wifiProv_ || !connStatus_) {
+      LOGF("BLE", "characteristic creation failed"); return;
+    }
+    LOGF("BLE", "GATT characteristics created");
     command_->setCallbacks(&cmdCb_);
     configRead_->setCallbacks(&cfgReadCb_);
     configWrite_->setCallbacks(&cfgWriteCb_);
@@ -76,20 +86,24 @@ class SgBle {
     svc->start();
 
     NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
+    if (!adv) { LOGF("BLE", "advertising unavailable"); return; }
     adv->setName(SG_BLE_NAME);
     adv->addServiceUUID(UUID_SERVICE);
     adv->enableScanResponse(true);
-    adv->start();
+    if (!adv->start()) { LOGF("BLE", "advertising start failed"); return; }
+    ready_ = true;
     LOGF("BLE", "advertising as %s", SG_BLE_NAME);
   }
 
   void publishTelemetry(const uint8_t pkt[20]) {
+    if (!ready_) return;
     telemetry_->setValue(pkt, 20);
     if (server_->getConnectedCount()) telemetry_->notify();
   }
 
   // 8-byte connection status: wifiState, rssi, cloudState, apActive, timeSynced, cloudProvisioned, bleAuth, sensorFaults
   void publishStatus(const NetStatus& n, const Snapshot& s) {
+    if (!ready_) return;
     uint8_t b[8] = {(uint8_t)n.wifi, (uint8_t)n.rssi, (uint8_t)n.cloud, (uint8_t)n.apActive, (uint8_t)n.timeSynced,
                     (uint8_t)n.cloudProvisioned, (uint8_t)n.bleAuthenticated,
                     (uint8_t)((s.dhtValid ? 0 : 1) | (s.smokeSuspect ? 2 : 0))};
@@ -101,6 +115,7 @@ class SgBle {
 
   // Sends a framed JSON message to one connection on `chr` (ack or wifi provisioning).
   void sendFramed(NimBLECharacteristic* chr, uint16_t conn, const char* json) {
+    if (!ready_ || !chr) return;
     size_t len = strlen(json);
     uint16_t mtu = server_->getPeerMTU(conn);
     int per = (mtu > 23 ? mtu - 3 : 20) - 2;
@@ -124,24 +139,28 @@ class SgBle {
   void sendProv(uint16_t conn, const char* json) { if (isAuthenticated(conn)) sendFramed(wifiProv_, conn, json); }
 
   bool isAuthenticated(uint16_t conn) {
+    if (!ready_ || !server_) return false;
     NimBLEConnInfo info = server_->getPeerInfoByHandle(conn);
     return info.isEncrypted() && info.isAuthenticated();
   }
 
-  uint8_t clients() { return server_ ? server_->getConnectedCount() : 0; }
+  uint8_t clients() { return ready_ && server_ ? server_->getConnectedCount() : 0; }
   bool anyAuthenticated() {
-    if (!server_) return false;
+    if (!ready_ || !server_) return false;
     for (uint16_t h : server_->getPeerDevices()) if (isAuthenticated(h)) return true;
     return false;
   }
 
-  void clearBonds() { NimBLEDevice::deleteAllBonds(); }
+  void clearBonds() { if (ready_) NimBLEDevice::deleteAllBonds(); }
+  bool ready() const { return ready_; }
 
   NimBLECharacteristic* ackChr() { return ack_; }
 
  private:
+  bool ready_ = false;
   NimBLEServer* server_ = nullptr;
-  NimBLECharacteristic *telemetry_, *command_, *devInfo_, *configRead_, *configWrite_, *ack_, *wifiProv_, *connStatus_;
+  NimBLECharacteristic *telemetry_ = nullptr, *command_ = nullptr, *devInfo_ = nullptr, *configRead_ = nullptr,
+                       *configWrite_ = nullptr, *ack_ = nullptr, *wifiProv_ = nullptr, *connStatus_ = nullptr;
   uint8_t lastStatus_[8] = {0xFF};
   uint8_t msgId_ = 0;
 
