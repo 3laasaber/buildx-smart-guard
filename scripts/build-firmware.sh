@@ -10,7 +10,7 @@ exec > >(tee "$LOG") 2>&1
 
 CLI="$(command -v arduino-cli || true)"
 if [ -z "$CLI" ]; then
-  CLI="$(find "$HOME" -maxdepth 7 -type f -name arduino-cli -path '*arduino-ide*' 2>/dev/null | head -1)"
+  CLI="$(find "$HOME" -maxdepth 10 -type f -name arduino-cli 2>/dev/null | head -1)"
 fi
 if [ -z "$CLI" ]; then echo "ERROR: arduino-cli not found (install Arduino IDE 2.x or arduino-cli)"; exit 1; fi
 echo "== using $CLI ($("$CLI" version))"
