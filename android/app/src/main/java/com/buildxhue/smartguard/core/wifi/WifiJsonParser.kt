@@ -30,7 +30,7 @@ object WifiJsonParser {
     object Keys {
         val version = listOf("v", "version", "protocol", "protocolversion", "proto")
         val flags = listOf("flags", "status", "statusflags")
-        val severity = listOf("severity", "sev", "level", "alarmlevel", "state", "alarm")
+        val severity = listOf("severity", "sev", "buzzerlevel", "level", "alarmlevel", "state", "alarm")  // buzzerLevel = firmware V4.x
         val waterPct = listOf("waterpct", "waterpercent", "waterpercentage", "water", "waterlevel")
         val smokeRaw = listOf("smokeraw", "smoke", "mq2", "mq2raw", "smokeadc", "gas", "gasraw")
         val waterRaw = listOf("waterraw", "wateradc")
@@ -47,7 +47,7 @@ object WifiJsonParser {
         val humidityAlarm = listOf("humidityalarm", "humalarm")
         val muted = listOf("muted", "buzzermuted", "mute")
         val apReady = listOf("apready", "wifiready", "wifiapready")
-        val tempAlarm = listOf("tempalarm", "temperaturealarm", "climatetemplevel")
+        val tempAlarm = listOf("tempalarm", "temperaturealarm", "temperaturewarning", "climatetemplevel")
     }
 
     private val json = Json { isLenient = true; ignoreUnknownKeys = true }

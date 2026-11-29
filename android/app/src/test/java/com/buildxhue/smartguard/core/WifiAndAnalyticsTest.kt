@@ -73,6 +73,28 @@ class WifiAndAnalyticsTest {
         assertEquals(ParseError.UNSUPPORTED_VERSION, (WifiJsonParser.parse("""{"version":3,"severity":0}""") as ParseResult.Failure).error)
     }
 
+    @Test fun parsesFirmwareV41ApiJson() {
+        // Exact shape produced by apiJson() in BuildX_Smart_Guard_V4_1.ino
+        val body = """{"gasRaw":912,"gasLimit":1100,"gasWarning":850,"buzzerLevel":1,"smokeWarning":true,"waterRaw":120,"water":4,
+            "temperature":26.4,"humidity":48.0,"dhtOK":true,"smokeAlarm":false,"waterAlarm":false,"humidityAlarm":false,"alarm":false,
+            "muted":false,"warming":false,"bleConnected":false,"clients":1,"waterWarning":30,"waterDanger":70,"waterCritical":90,
+            "smokeCritical":2000,"temperatureWarning":false,"temperatureWarningLimit":40,"humidityLimit":75,"configRevision":0,
+            "wifiConnected":true,"cloudConnected":false,"rssi":-61,"uptime":300,"warmupSeconds":0}"""
+        val p = ok(body)
+        assertEquals(Severity.WARNING, p.severity)
+        assertEquals(912, p.smokeRaw); assertEquals(4, p.waterPercent)
+        assertEquals(26.4, p.temperatureC!!, 1e-9)
+        assertTrue(p.flags.smokeWarning); assertTrue(p.flags.dhtValid); assertFalse(p.flags.mq2WarmingUp)
+        assertFalse(p.temperatureAlarm)
+        val warm = ok(body.replace("\"warming\":false", "\"warming\":true").replace("\"warmupSeconds\":0", "\"warmupSeconds\":87")
+            .replace("\"buzzerLevel\":1", "\"buzzerLevel\":0").replace("\"dhtOK\":true", "\"dhtOK\":false")
+            .replace("\"temperature\":26.4", "\"temperature\":null").replace("\"humidity\":48.0", "\"humidity\":null"))
+        assertTrue(warm.flags.mq2WarmingUp); assertEquals(87, warm.warmupRemainingSeconds)
+        assertNull(warm.temperatureC); assertFalse(warm.flags.dhtValid)
+        val crit = ok(body.replace("\"buzzerLevel\":1", "\"buzzerLevel\":3").replace("\"smokeAlarm\":false", "\"smokeAlarm\":true"))
+        assertEquals(Severity.CRITICAL, crit.severity); assertTrue(crit.flags.smokeAlarm)
+    }
+
     @Test fun statsIgnoreNulls() {
         val s = Stats.of(listOf(1.0, null, 3.0, 5.0, Double.NaN))!!
         assertEquals(1.0, s.min, 0.0); assertEquals(5.0, s.max, 0.0); assertEquals(3.0, s.avg, 1e-9); assertEquals(3, s.count)
