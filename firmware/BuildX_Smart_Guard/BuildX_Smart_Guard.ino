@@ -13,6 +13,8 @@
  * NimBLE-Arduino 2.x, ArduinoJson 7.x).
  */
 #include "HWCDC.h"
+#include <esp_attr.h>
+#include <esp_system.h>
 HWCDC USBSerial;  // proven USB diagnostic method on this board — keep
 
 #include "sg_config.h"
@@ -51,6 +53,9 @@ static sg::CommandGuard guard;
 
 static uint32_t lastPacketMs = 0, lastDisplayMs = 0, lastLogMs = 0, lastHeapMs = 0, lastEvalMs = 0;
 static uint32_t pairingShownAt = 0;
+// Retained across a warm reset; a failed BLE startup gets one local-only recovery boot.
+RTC_NOINIT_ATTR static uint32_t bleStartupMarker;
+static constexpr uint32_t BLE_STARTUP_MAGIC = 0x5347424cUL;
 static uint16_t seq = 0;
 static sg::Severity lastOverall = sg::NORMAL;
 static bool lastSensorError = false;
@@ -261,10 +266,23 @@ void setup() {
   alarmEngine.restartWarmup(millis());
   LOGF("SENSOR", "MQ-2 startup warmup %lus (this is NOT the 24-48 h burn-in a new sensor needs)", sg::WARMUP_MS / 1000);
 
-  g_ble.begin();
+  const bool recoverBle = bleStartupMarker == BLE_STARTUP_MAGIC && esp_reset_reason() != ESP_RST_POWERON;
+  bleStartupMarker = 0;
+  if (recoverBle) {
+    LOGF("BLE", "previous BLE startup reset; skipping BLE on this boot. Power-cycle to retry.");
+  } else {
+    bleStartupMarker = BLE_STARTUP_MAGIC;
+    LOGF("SYS", "starting BLE");
+    g_ble.begin();
+    bleStartupMarker = 0;
+    LOGF("SYS", "BLE startup complete: %s", g_ble.ready() ? "ready" : "unavailable");
+  }
+  LOGF("SYS", "starting Wi-Fi");
   wifi.onMuteToggle = localMuteToggle;
   wifi.begin(g_id);
+  LOGF("SYS", "starting cloud task");
   cloud.begin(&g_id);
+  LOGF("SYS", "startup complete");
   enableLoopWDT();  // loop() must never block for seconds
   delay(1200);
   display.clearOverlay();
@@ -326,7 +344,9 @@ void loop() {
     uint8_t pkt[20]; sg::encodePacket(p, pkt);
     portENTER_CRITICAL(&stateMux); g_snap.seq = seq; memcpy(g_snap.packet, pkt, 20); portEXIT_CRITICAL(&stateMux);
     g_ble.publishTelemetry(pkt);
-    NetStatus n; portENTER_CRITICAL(&stateMux); g_net.bleClients = g_ble.clients(); g_net.bleAuthenticated = g_ble.anyAuthenticated(); n = g_net; portEXIT_CRITICAL(&stateMux);
+    const uint8_t bleCount = g_ble.clients();
+    const bool bleAuth = g_ble.anyAuthenticated();
+    NetStatus n; portENTER_CRITICAL(&stateMux); g_net.bleClients = bleCount; g_net.bleAuthenticated = bleAuth; n = g_net; portEXIT_CRITICAL(&stateMux);
     g_ble.publishStatus(n, s);
   }
 
