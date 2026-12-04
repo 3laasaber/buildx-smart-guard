@@ -70,3 +70,7 @@ Details: [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md).
 
 ## Branding
 The shield-and-X icon is a **project-specific mark**, not the official BuildX HUE or Horus University logo.
+
+## Contributing
+
+New to the project? See [CONTRIBUTING.md](CONTRIBUTING.md) for first contribution ideas, local checks, safe testing and collaboration guidelines.
